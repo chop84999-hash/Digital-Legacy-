@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Digital Legacy — Vault Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,300&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08090d;--surface:#0f1118;--surface2:#161b27;--border:#1e2535;
+  --gold:#c9a84c;--gold-dim:#7a5f25;--gold-glow:rgba(201,168,76,0.15);
+  --red:#e03e3e;--red-glow:rgba(224,62,62,0.2);
+  --green:#2db87a;--green-glow:rgba(45,184,122,0.15);
+  --blue:#4a9eff;--text:#d4d8e8;--text-dim:#5a6070;--text-muted:#3a404f;
+}
+body{background:var(--bg);color:var(--text);font-family:'IBM Plex Mono',monospace;min-height:100vh;overflow-x:hidden}
+.app-shell{display:flex;height:100vh;overflow:hidden;position:relative}
+
+/* MOBILE NAV */
+.mobile-nav{
+  display:none;position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:var(--surface);border-top:1px solid var(--border);
+  padding:8px 4px 12px;
+}
+.mobile-nav-inner{display:flex;justify-content:space-around;align-items:center}
+.mob-nav-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 12px;border-radius:8px;cursor:pointer;
+  transition:all 0.2s;border:1px solid transparent;flex:1;position:relative;
+}
+.mob-nav-item.active{background:var(--gold-glow);border-color:var(--gold-dim)}
+.mob-nav-icon{font-size:18px}
+.mob-nav-label{font-size:8px;letter-spacing:0.05em;color:var(--text-dim);text-align:center}
+.mob-nav-item.active .mob-nav-label{color:var(--gold)}
+.mob-badge{
+  position:absolute;top:2px;right:6px;background:var(--red);color:white;
+  font-size:7px;padding:1px 4px;border-radius:10px;font-weight:700;
+}
+.mob-badge.active-badge{background:var(--green)}
+
+/* SIDEBAR — desktop only */
+.sidebar{
+  width:220px;min-width:220px;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  z-index:10;position:relative;
+}
+.sidebar-logo{padding:24px 18px 20px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.logo-title{font-family:'Cinzel',serif;font-size:13px;font-weight:700;letter-spacing:0.15em;color:var(--gold);text-transform:uppercase}
+.logo-sub{font-size:8px;color:var(--text-dim);letter-spacing:0.2em;text-transform:uppercase}
+.nav-section{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:4px}
+.nav-label{font-size:8px;letter-spacing:0.25em;color:var(--text-muted);text-transform:uppercase;padding:8px 8px 4px;margin-top:6px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;
+  cursor:pointer;transition:all 0.2s;border:1px solid transparent;
+  font-size:10px;letter-spacing:0.04em;color:var(--text-dim);position:relative;overflow:hidden;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text);border-color:var(--border)}
+.nav-item.active{background:var(--gold-glow);color:var(--gold);border-color:var(--gold-dim)}
+.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold)}
+.nav-icon{font-size:13px;width:16px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:7px;padding:1px 5px;border-radius:10px;font-weight:600}
+.nav-badge.active-badge{background:var(--green);animation:pulse 2s infinite}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:8px;color:var(--text-muted);letter-spacing:0.08em;line-height:1.8}
+.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:5px;animation:pulse 2s infinite}
+
+/* MAIN */
+.main-content{flex:1;overflow-y:auto;z-index:1;background:var(--bg)}
+.page-header{padding:20px 20px 0;border-bottom:1px solid var(--border);background:var(--surface)}
+.page-header-inner{display:flex;align-items:flex-start;gap:12px;padding-bottom:18px}
+.page-icon{font-size:22px}
+.page-title{font-family:'Cinzel',serif;font-size:16px;font-weight:700;color:var(--gold)}
+.page-desc{font-size:9px;color:var(--text-dim);margin-top:3px;letter-spacing:0.04em;line-height:1.6}
+.page-body{padding:20px}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:16px}
+.card-title{
+  font-family:'Cinzel',serif;font-size:10px;font-weight:600;letter-spacing:0.12em;
+  color:var(--gold);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* FORMS */
+.form-row{display:grid;gap:12px;margin-bottom:12px}
+.form-row.cols-2{grid-template-columns:1fr 1fr}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:8px;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-dim)}
+.field input,.field select,.field textarea{
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:9px 12px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:12px;
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;-webkit-appearance:none;appearance:none;width:100%;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold-dim);box-shadow:0 0 0 3px var(--gold-glow)}
+.field textarea{resize:vertical;min-height:72px}
+
+/* BUTTONS */
+.btn{
+  padding:9px 18px;border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:10px;
+  font-weight:600;letter-spacing:0.08em;cursor:pointer;transition:all 0.2s;border:1px solid;
+  text-transform:uppercase;white-space:nowrap;
+}
+.btn-gold{background:var(--gold);color:#08090d;border-color:var(--gold)}
+.btn-gold:hover{background:#e0bb5a;transform:translateY(-1px);box-shadow:0 4px 16px var(--gold-glow)}
+.btn-outline{background:transparent;color:var(--text-dim);border-color:var(--border)}
+.btn-outline:hover{border-color:var(--gold-dim);color:var(--gold)}
+.btn-red{background:var(--red);color:white;border-color:var(--red)}
+.btn-red:hover{background:#f04f4f;box-shadow:0 4px 16px var(--red-glow)}
+.btn-green{background:var(--green);color:#08090d;border-color:var(--green)}
+.btn-green:hover{background:#3dd48a;box-shadow:0 4px 16px var(--green-glow)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* VAULT */
+.vault-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:16px}
+.vault-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;position:relative;overflow:hidden;transition:border-color 0.2s}
+.vault-card:hover{border-color:var(--gold-dim)}
+.vault-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--gold-dim))}
+.vault-card-header{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.vault-platform-icon{font-size:18px}
+.vault-platform-name{font-family:'Cinzel',serif;font-size:11px;color:var(--text);font-weight:600}
+.vault-username{font-size:10px;color:var(--text-dim);margin-bottom:5px}
+.vault-password{font-size:11px;color:var(--gold);letter-spacing:0.08em;cursor:pointer}
+.vault-tag{display:inline-flex;align-items:center;gap:4px;background:var(--green-glow);border:1px solid rgba(45,184,122,0.3);color:var(--green);font-size:7px;padding:2px 7px;border-radius:20px;letter-spacing:0.08em;text-transform:uppercase;margin-top:8px}
+.vault-note{font-size:9px;color:var(--text-dim);margin-top:6px;font-style:italic;line-height:1.5}
+
+/* ALERTS */
+.alert{padding:10px 14px;border-radius:6px;font-size:10px;margin-bottom:14px;display:flex;align-items:flex-start;gap:8px;border:1px solid;line-height:1.5}
+.alert-warning{background:rgba(201,168,76,0.1);border-color:var(--gold-dim);color:var(--gold)}
+.alert-danger{background:var(--red-glow);border-color:rgba(224,62,62,0.5);color:#ff8080}
+.alert-success{background:var(--green-glow);border-color:rgba(45,184,122,0.4);color:var(--green)}
+
+/* LEGACY MAP */
+.legacy-map{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.legacy-row{display:flex;flex-wrap:wrap;align-items:stretch;background:var(--surface2);border:1px solid var(--border);border-radius:8px;overflow:hidden;animation:fadeIn 0.4s ease both}
+.legacy-account{padding:12px 14px;display:flex;align-items:center;gap:8px;background:rgba(201,168,76,0.05);border-right:1px solid var(--border);min-width:140px}
+.legacy-arrow{padding:0 12px;color:var(--gold);font-size:9px;display:flex;align-items:center;gap:6px;flex:1;justify-content:center;min-width:80px}
+.legacy-arrow-line{flex:1;height:1px;background:linear-gradient(90deg,var(--gold-dim),var(--gold))}
+.legacy-beneficiary{padding:12px 14px;display:flex;align-items:center;gap:8px;min-width:160px;flex:1}
+.legacy-name{font-size:11px;color:var(--text);font-weight:500}
+.legacy-email{font-size:9px;color:var(--text-dim)}
+.legacy-right-badge{font-size:7px;padding:2px 7px;border-radius:20px;letter-spacing:0.08em;text-transform:uppercase;margin-left:auto;white-space:nowrap}
+.badge-access{background:var(--green-glow);color:var(--green);border:1px solid rgba(45,184,122,0.3)}
+.badge-delete{background:var(--red-glow);color:#ff8080;border:1px solid rgba(224,62,62,0.3)}
+
+/* BENE */
+.bene-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:14px}
+.bene-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px}
+.bene-avatar{width:32px;height:32px;border-radius:50%;background:var(--gold-glow);border:1px solid var(--gold-dim);display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:13px;color:var(--gold);font-weight:700;margin-bottom:10px}
+.bene-name{font-size:11px;color:var(--text);font-weight:500;margin-bottom:3px}
+.bene-email{font-size:9px;color:var(--text-dim);margin-bottom:2px}
+.bene-phone{font-size:9px;color:var(--text-dim)}
+
+/* DEAD MAN SWITCH */
+.switch-hero{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:28px 20px;text-align:center;margin-bottom:18px;position:relative;overflow:hidden}
+.switch-hero.danger{border-color:var(--red);animation:redPulse 1.5s infinite;background:linear-gradient(135deg,#1a0808,#0f0505)}
+.timer-display{font-family:'Cinzel',serif;font-size:36px;font-weight:900;color:var(--gold);letter-spacing:0.05em;margin:10px 0;animation:flicker 8s infinite}
+.timer-display.danger-text{color:var(--red);animation:flicker 0.8s infinite}
+.timer-label{font-size:8px;letter-spacing:0.18em;color:var(--text-dim);text-transform:uppercase}
+.progress-ring{position:relative;width:100px;height:100px;margin:0 auto 16px}
+.progress-ring svg{transform:rotate(-90deg)}
+.progress-ring circle{fill:none}
+.ring-bg{stroke:var(--border);stroke-width:6}
+.ring-fill{stroke:var(--gold);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring-fill.danger-ring{stroke:var(--red)}
+.ring-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cinzel',serif;font-size:18px;color:var(--gold);font-weight:700}
+
+/* PORTAL */
+.portal-locked{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;gap:16px}
+.lock-icon{font-size:56px;opacity:0.2}
+.portal-locked-title{font-family:'Cinzel',serif;font-size:14px;color:var(--text-dim)}
+.portal-locked-desc{font-size:10px;color:var(--text-muted);max-width:300px;line-height:1.9}
+.portal-unlocked{animation:unlock 0.6s ease}
+.will-document{background:linear-gradient(135deg,var(--surface2),#0d1420);border:1px solid var(--gold-dim);border-radius:12px;padding:24px;position:relative;margin-bottom:18px}
+.will-document::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+.will-header{text-align:center;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.will-seal{font-size:34px;margin-bottom:6px}
+.will-title{font-family:'Cinzel',serif;font-size:16px;color:var(--gold);font-weight:700}
+.will-subtitle{font-size:9px;color:var(--text-dim);letter-spacing:0.12em;margin-top:3px;text-transform:uppercase}
+.will-section{margin-bottom:20px}
+.will-section-title{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:0.08em;margin-bottom:10px;text-transform:uppercase}
+.will-item{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px dashed var(--border);font-size:10px;gap:8px}
+.will-item:last-child{border-bottom:none}
+.will-item-label{color:var(--text-dim)}
+.will-item-value{color:var(--text);font-weight:500;text-align:right}
+.action-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action-btn{padding:14px 10px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:600;cursor:pointer;letter-spacing:0.06em;text-align:center;transition:all 0.2s;border:1px solid;text-transform:uppercase;line-height:1.6}
+.action-btn-accept{background:var(--green-glow);color:var(--green);border-color:rgba(45,184,122,0.4)}
+.action-btn-accept:hover{background:rgba(45,184,122,0.25);box-shadow:0 4px 20px var(--green-glow)}
+.action-btn-delete{background:var(--red-glow);color:#ff8080;border-color:rgba(224,62,62,0.4)}
+.action-btn-delete:hover{background:rgba(224,62,62,0.25);box-shadow:0 4px 20px var(--red-glow)}
+
+/* EMERGENCY */
+.emergency-overlay{position:fixed;inset:0;z-index:100;background:linear-gradient(135deg,#1a0000,#0a0505,#150000);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fadeIn 1s ease;padding:20px;text-align:center}
+.emergency-border{position:absolute;inset:0;box-shadow:inset 0 0 80px rgba(224,62,62,0.3);border:3px solid var(--red);animation:redPulse 1.5s infinite;pointer-events:none}
+.emergency-icon{font-size:64px;animation:pulse 1s infinite;margin-bottom:20px}
+.emergency-title{font-family:'Cinzel',serif;font-size:22px;font-weight:900;color:var(--red);letter-spacing:0.05em;animation:flicker 0.5s infinite;margin-bottom:12px}
+.emergency-sub{font-size:10px;color:#ff8080;letter-spacing:0.12em;text-transform:uppercase;animation:pulse 2s infinite;margin-bottom:28px}
+.emergency-status{background:rgba(224,62,62,0.1);border:1px solid rgba(224,62,62,0.4);border-radius:8px;padding:16px 24px;margin-bottom:24px}
+.status-code{font-family:'Cinzel',serif;font-size:12px;color:var(--red);letter-spacing:0.08em}
+
+/* ANIMATIONS */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes flicker{0%,100%{opacity:1}45%{opacity:0.85}46%{opacity:1}89%{opacity:0.9}90%{opacity:1}}
+@keyframes redPulse{0%,100%{box-shadow:0 0 20px var(--red-glow)}50%{box-shadow:0 0 60px rgba(224,62,62,0.5)}}
+@keyframes unlock{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+.fade-in{animation:fadeIn 0.4s ease forwards}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold-dim)}
+.divider{height:1px;background:var(--border);margin:18px 0}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .mobile-nav{display:block}
+  .main-content{padding-bottom:80px}
+  .page-header{padding:14px 16px 0}
+  .page-body{padding:14px 16px}
+  .page-title{font-size:14px}
+  .form-row.cols-2,.form-row.cols-3{grid-template-columns:1fr}
+  .vault-grid{grid-template-columns:1fr}
+  .action-buttons{grid-template-columns:1fr}
+  .legacy-row{flex-direction:column}
+  .legacy-account,.legacy-beneficiary{border-right:none;border-bottom:1px solid var(--border)}
+  .legacy-arrow{padding:8px;border-bottom:1px solid var(--border)}
+  .timer-display{font-size:28px}
+  .emergency-title{font-size:18px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const PLATFORMS = [
+  {value:"facebook",label:"Facebook",icon:"📘"},
+  {value:"youtube",label:"YouTube",icon:"▶️"},
+  {value:"instagram",label:"Instagram",icon:"📷"},
+  {value:"tiktok",label:"TikTok",icon:"🎵"},
+  {value:"twitter",label:"X (Twitter)",icon:"𝕏"},
+  {value:"gmail",label:"Gmail",icon:"📧"},
+  {value:"bank_kasikorn",label:"ธนาคารกสิกร",icon:"🏦"},
+  {value:"bank_scb",label:"ธนาคาร SCB",icon:"🏦"},
+  {value:"bank_krungthai",label:"ธนาคารกรุงไทย",icon:"🏦"},
+  {value:"crypto",label:"Crypto Wallet",icon:"₿"},
+  {value:"line",label:"LINE",icon:"💬"},
+  {value:"other",label:"อื่นๆ",icon:"🔐"},
+];
+
+const getPlatform = (v) => PLATFORMS.find(p => p.value === v) || {icon:"🔐",label:v||"Unknown"};
+
+// ── VAULT ─────────────────────────────────────────────────────────────────────
+function VaultModule({vaultEntries,setVaultEntries}){
+  const [form,setForm] = useState({platform:"",username:"",password:"",note:""});
+  const [showPass,setShowPass] = useState({});
+  const [saved,setSaved] = useState(false);
+
+  const handleSave = () => {
+    if(!form.platform||!form.username||!form.password) return;
+    setVaultEntries(prev=>[...prev,{...form,id:Date.now()}]);
+    setForm({platform:"",username:"",password:"",note:""});
+    setSaved(true); setTimeout(()=>setSaved(false),2500);
+  };
+
+  return (
+    <div className="fade-in">
+      {saved && <div className="alert alert-success">✦ บันทึกสำเร็จ — ข้อมูลถูกเข้ารหัสและจัดเก็บใน Vault แล้ว</div>}
+      <div className="card">
+        <div className="card-title">✦ เพิ่มบัญชีใหม่</div>
+        <div className="form-row">
+          <div className="field">
+            <label>ประเภทบัญชี</label>
+            <select value={form.platform} onChange={e=>setForm({...form,platform:e.target.value})}>
+              <option value="">— เลือกแพลตฟอร์ม —</option>
+              {PLATFORMS.map(p=><option key={p.value} value={p.value}>{p.icon} {p.label}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="form-row cols-2">
+          <div className="field">
+            <label>Username / อีเมล</label>
+            <input placeholder="username@email.com" value={form.username} onChange={e=>setForm({...form,username:e.target.value})}/>
+          </div>
+          <div className="field">
+            <label>Password</label>
+            <input type="password" placeholder="••••••••••" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/>
+          </div>
+        </div>
+        <div className="form-row">
+          <div className="field">
+            <label>คำสั่งเสีย / หมายเหตุ</label>
+            <textarea placeholder="เช่น บัญชีนี้มีเงินฝากอยู่ ขอให้ลูกสาวเป็นผู้จัดการ..." value={form.note} onChange={e=>setForm({...form,note:e.target.value})}/>
+          </div>
+        </div>
+        <div className="btn-row">
+          <button className="btn btn-gold" onClick={handleSave}>🔐 บันทึกและเข้ารหัส</button>
+          <button className="btn btn-outline" onClick={()=>setForm({platform:"",username:"",password:"",note:""})}>ล้างข้อมูล</button>
+        </div>
+      </div>
+
+      <div className="card-title" style={{marginTop:4}}>✦ รายการ Vault ({vaultEntries.length} รายการ)</div>
+      <div className="vault-grid">
+        {vaultEntries.map((e,i)=>{
+          const plat = getPlatform(e.platform);
+          return (
+            <div className="vault-card fade-in" key={e.id} style={{animationDelay:`${i*0.07}s`}}>
+              <div className="vault-card-header">
+                <span className="vault-platform-icon">{plat.icon}</span>
+                <span className="vault-platform-name">{plat.label}</span>
+              </div>
+              <div className="vault-username">👤 {e.username}</div>
+              <div className="vault-password" onClick={()=>setShowPass(p=>({...p,[e.id]:!p[e.id]}))}>
+                🔑 {showPass[e.id] ? e.password : "•".repeat(12)}
+                <span style={{fontSize:8,color:"var(--text-dim)",marginLeft:4}}>{showPass[e.id]?"ซ่อน":"แสดง"}</span>
+              </div>
+              {e.note && <div className="vault-note">📝 {e.note}</div>}
+              <div className="vault-tag">✓ Encrypted &amp; Secured</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ── LEGACY ────────────────────────────────────────────────────────────────────
+function LegacyModule({vaultEntries,beneficiaries,setBeneficiaries,assignments,setAssignments}){
+  const [bForm,setBForm] = useState({name:"",email:"",phone:""});
+  const [aForm,setAForm] = useState({account:"",beneficiary:"",right:"access"});
+  const [savedB,setSavedB] = useState(false);
+  const [savedA,setSavedA] = useState(false);
+
+  const handleAddBene = () => {
+    if(!bForm.name||!bForm.email) return;
+    setBeneficiaries(prev=>[...prev,{...bForm,id:Date.now()}]);
+    setBForm({name:"",email:"",phone:""});
+    setSavedB(true); setTimeout(()=>setSavedB(false),2000);
+  };
+  const handleAssign = () => {
+    if(!aForm.account||!aForm.beneficiary) return;
+    setAssignments(prev=>[...prev,{...aForm,id:Date.now()}]);
+    setAForm({account:"",beneficiary:"",right:"access"});
+    setSavedA(true); setTimeout(()=>setSavedA(false),2000);
+  };
+
+  return (
+    <div className="fade-in">
+      {savedB && <div className="alert alert-success">✦ เพิ่มผู้รับมรดกเรียบร้อยแล้ว</div>}
+      {savedA && <div className="alert alert-success">✦ กำหนดสิทธิ์เรียบร้อยแล้ว</div>}
+
+      <div className="card">
+        <div className="card-title">✦ เพิ่มผู้รับมรดก</div>
+        <div className="form-row cols-3">
+          <div className="field"><label>ชื่อ-นามสกุล</label><input placeholder="นายสมชาย ใจดี" value={bForm.name} onChange={e=>setBForm({...bForm,name:e.target.value})}/></div>
+          <div className="field"><label>อีเมล</label><input placeholder="heir@email.com" value={bForm.email} onChange={e=>setBForm({...bForm,email:e.target.value})}/></div>
+          <div className="field"><label>เบอร์โทร</label><input placeholder="081-234-5678" value={bForm.phone} onChange={e=>setBForm({...bForm,phone:e.target.value})}/></div>
+        </div>
+        <div className="btn-row"><button className="btn btn-gold" onClick={handleAddBene}>+ เพิ่มผู้รับมรดก</button></div>
+        {beneficiaries.length>0 && (
+          <div className="bene-grid" style={{marginTop:16}}>
+            {beneficiaries.map(b=>(
+              <div className="bene-card" key={b.id}>
+                <div className="bene-avatar">{b.name.charAt(0)}</div>
+                <div className="bene-name">{b.name}</div>
+                <div className="bene-email">📧 {b.email}</div>
+                {b.phone && <div className="bene-phone">📱 {b.phone}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="card-title">✦ กำหนดสิทธิ์มรดก</div>
+        {vaultEntries.length===0 && <div className="alert alert-warning">⚠ กรุณาเพิ่มบัญชีใน Vault ก่อน</div>}
+        {beneficiaries.length===0 && <div className="alert alert-warning">⚠ กรุณาเพิ่มผู้รับมรดกก่อน</div>}
+        <div className="form-row cols-3">
+          <div className="field">
+            <label>บัญชี</label>
+            <select value={aForm.account} onChange={e=>setAForm({...aForm,account:e.target.value})}>
+              <option value="">— เลือกบัญชี —</option>
+              {vaultEntries.map(e=>{const p=getPlatform(e.platform);return <option key={e.id} value={e.id}>{p.icon} {p.label}</option>})}
+            </select>
+          </div>
+          <div className="field">
+            <label>ผู้รับ</label>
+            <select value={aForm.beneficiary} onChange={e=>setAForm({...aForm,beneficiary:e.target.value})}>
+              <option value="">— เลือกผู้รับมรดก —</option>
+              {beneficiaries.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label>สิทธิ์</label>
+            <select value={aForm.right} onChange={e=>setAForm({...aForm,right:e.target.value})}>
+              <option value="access">✅ เข้าถึง (Access)</option>
+              <option value="delete">🗑 ลบถาวร (Delete)</option>
+            </select>
+          </div>
+        </div>
+        <div className="btn-row"><button className="btn btn-gold" onClick={handleAssign}>🔗 กำหนดสิทธิ์มรดก</button></div>
+      </div>
+
+      {assignments.length>0 && (
+        <div className="card">
+          <div className="card-title">✦ แผนผังพินัยกรรมดิจิทัล</div>
+          <div className="legacy-map">
+            {assignments.map((a,i)=>{
+              const ve=vaultEntries.find(e=>String(e.id)===String(a.account));
+              const be=beneficiaries.find(b=>String(b.id)===String(a.beneficiary));
+              if(!ve||!be) return null;
+              const p=getPlatform(ve.platform);
+              return (
+                <div className="legacy-row fade-in" key={a.id} style={{animationDelay:`${i*0.1}s`}}>
+                  <div className="legacy-account">
+                    <span style={{fontSize:16}}>{p.icon}</span>
+                    <div>
+                      <div style={{fontSize:10,color:"var(--text)",fontWeight:500}}>{p.label}</div>
+                      <div style={{fontSize:8,color:"var(--text-dim)"}}>{ve.username}</div>
+                    </div>
+                  </div>
+                  <div className="legacy-arrow">
+                    <div className="legacy-arrow-line"/>
+                    <span style={{whiteSpace:"nowrap",fontSize:8}}>ส่งต่อให้</span>
+                    <div className="legacy-arrow-line"/>
+                  </div>
+                  <div className="legacy-beneficiary">
+                    <div className="bene-avatar" style={{width:26,height:26,fontSize:10}}>{be.name.charAt(0)}</div>
+                    <div>
+                      <div className="legacy-name">{be.name}</div>
+                      <div className="legacy-email">{be.email}</div>
+                    </div>
+                    <span className={`legacy-right-badge ${a.right==="access"?"badge-access":"badge-delete"}`}>
+                      {a.right==="access"?"Access":"Delete"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── SWITCH ────────────────────────────────────────────────────────────────────
+function SwitchModule({onTriggered}){
+  const [intervalDays,setIntervalDays] = useState(30);
+  const [timeLeft,setTimeLeft] = useState(null);
+  const [totalSeconds,setTotalSeconds] = useState(null);
+  const [simulating,setSimulating] = useState(false);
+  const [triggered,setTriggered] = useState(false);
+  const [lastCheckin,setLastCheckin] = useState(null);
+  const timerRef = useRef(null);
+  const SIM_SECONDS = 15;
+
+  const startSim = () => {setSimulating(true);setTriggered(false);setTimeLeft(SIM_SECONDS);setTotalSeconds(SIM_SECONDS)};
+  const handleCheckin = () => {
+    if(timerRef.current) clearTimeout(timerRef.current);
+    setSimulating(false);setTriggered(false);setTimeLeft(null);
+    setLastCheckin(new Date().toLocaleString("th-TH"));
+  };
+
+  useEffect(()=>{
+    if(!simulating||timeLeft===null) return;
+    if(timeLeft<=0){setSimulating(false);setTriggered(true);onTriggered();return;}
+    timerRef.current = setTimeout(()=>setTimeLeft(t=>t-1),1000);
+    return ()=>clearTimeout(timerRef.current);
+  },[simulating,timeLeft]);
+
+  const progress = timeLeft!==null ? (timeLeft/totalSeconds) : 1;
+  const r=44; const circ=2*Math.PI*r; const dash=circ*(1-progress);
+
+  const fmtTime = s => {
+    if(s===null) return `${intervalDays}D 00H 00M`;
+    const d=Math.floor(s/86400),h=Math.floor((s%86400)/3600),m=Math.floor((s%3600)/60),sec=s%60;
+    return `${String(d).padStart(2,"0")}d ${String(h).padStart(2,"0")}h ${String(m).padStart(2,"0")}m ${String(sec).padStart(2,"0")}s`;
+  };
+
+  if(triggered){
+    return (
+      <div className="emergency-overlay">
+        <div className="emergency-border"/>
+        <div className="emergency-icon">⚠️</div>
+        <div className="emergency-title">เจ้าของบัญชีไม่ตอบสนอง</div>
+        <div className="emergency-sub">Inactivity Detected — Initiating Legacy Transfer Protocol</div>
+        <div className="emergency-status">
+          <div className="status-code">[ เริ่มต้นระบบส่งต่อพินัยกรรม ]</div>
+          <div style={{marginTop:6,fontSize:9,color:"rgba(224,62,62,0.7)",letterSpacing:"0.08em"}}>PROTOCOL: DMS-7 · STATUS: ACTIVE · BENEFICIARIES: NOTIFIED</div>
+        </div>
+        <button className="btn btn-outline" onClick={()=>{setTriggered(false);setSimulating(false);setTimeLeft(null)}}>← Reset Simulation</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fade-in">
+      <div className={`switch-hero ${simulating?"danger":""}`}>
+        <div className="timer-label">{simulating?"⚠ กำลังนับถอยหลัง — จำลองการขาดการติดต่อ":"เวลาที่เหลือก่อนระบบทำงาน"}</div>
+        <div className="progress-ring">
+          <svg width="100" height="100" viewBox="0 0 100 100">
+            <circle className="ring-bg" cx="50" cy="50" r={r}/>
+            <circle className={`ring-fill ${simulating&&timeLeft<5?"danger-ring":""}`} cx="50" cy="50" r={r} strokeDasharray={circ} strokeDashoffset={dash}/>
+          </svg>
+          <div className="ring-center" style={{color:simulating&&timeLeft<5?"var(--red)":"var(--gold)"}}>
+            {simulating?`${timeLeft}s`:"✦"}
+          </div>
+        </div>
+        <div className={`timer-display ${simulating&&timeLeft<5?"danger-text":""}`}>{fmtTime(timeLeft)}</div>
+        {lastCheckin&&!simulating && <div style={{fontSize:9,color:"var(--green)",marginTop:6}}>✓ เช็กอินล่าสุด: {lastCheckin}</div>}
+      </div>
+
+      <div className="card">
+        <div className="card-title">✦ ตั้งค่าระบบ</div>
+        <div className="form-row cols-2">
+          <div className="field">
+            <label>รอบการเช็กอิน</label>
+            <select value={intervalDays} onChange={e=>setIntervalDays(Number(e.target.value))}>
+              <option value={30}>ทุก 30 วัน</option>
+              <option value={60}>ทุก 60 วัน</option>
+              <option value={90}>ทุก 90 วัน</option>
+              <option value={180}>ทุก 180 วัน</option>
+            </select>
+          </div>
+          <div className="field">
+            <label>แจ้งเตือนก่อน</label>
+            <select defaultValue={7}>
+              <option value={3}>3 วันก่อนหมดเวลา</option>
+              <option value={7}>7 วันก่อนหมดเวลา</option>
+              <option value={14}>14 วันก่อนหมดเวลา</option>
+            </select>
+          </div>
+        </div>
+        <div className="btn-row">
+          <button className="btn btn-green" onClick={handleCheckin}>✅ Check-in — ฉันยังอยู่</button>
+          <button className="btn btn-red" onClick={startSim} disabled={simulating}>
+            {simulating?`⏳ จำลอง... (${timeLeft}s)`:"⚡ Simulate Inactivity"}
+          </button>
+        </div>
+        <div className="divider"/>
+        <div className="alert alert-warning">⚠ ระบบนี้จำลองเพื่อเดโม่เท่านั้น — Simulate Inactivity จะนับถอยหลัง {SIM_SECONDS} วินาที</div>
+      </div>
+    </div>
+  );
+}
+
+// ── PORTAL ────────────────────────────────────────────────────────────────────
+function BeneficiaryModule({unlocked,vaultEntries,assignments,beneficiaries}){
+  const [accepted,setAccepted] = useState(false);
+  const [deleted,setDeleted] = useState(false);
+  const [showPasswords,setShowPasswords] = useState(false);
+
+  if(!unlocked){
+    return (
+      <div className="fade-in">
+        <div className="portal-locked">
+          <div className="lock-icon">🔒</div>
+          <div className="portal-locked-title">พอร์ทัลนี้ถูกล็อก</div>
+          <div className="portal-locked-desc">
+            หน้านี้จะปลดล็อกโดยอัตโนมัติเมื่อระบบ Dead Man's Switch ทำงาน<br/><br/>
+            ไปที่ <strong style={{color:"var(--gold)"}}>Dead Man's Switch</strong> และกด <strong style={{color:"var(--red)"}}>Simulate Inactivity</strong> เพื่อทดสอบ
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if(accepted){
+    return (
+      <div className="fade-in" style={{padding:"20px"}}>
+        <div className="alert alert-success">✦ ยอมรับสิทธิ์มรดกดิจิทัลเรียบร้อยแล้ว</div>
+        <div className="card">
+          <div className="card-title">✦ รหัสผ่านที่ได้รับ</div>
+          <div className="vault-grid">
+            {vaultEntries.map(e=>{
+              const p=getPlatform(e.platform);
+              return (
+                <div className="vault-card" key={e.id}>
+                  <div className="vault-card-header"><span className="vault-platform-icon">{p.icon}</span><span className="vault-platform-name">{p.label}</span></div>
+                  <div className="vault-username">👤 {e.username}</div>
+                  <div className="vault-password">🔑 {showPasswords ? e.password : "•".repeat(12)}</div>
+                  {e.note && <div className="vault-note">📝 {e.note}</div>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="btn-row">
+            <button className="btn btn-outline" onClick={()=>setShowPasswords(s=>!s)}>{showPasswords?"🙈 ซ่อนรหัสผ่าน":"👁 แสดงรหัสผ่าน"}</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if(deleted){
+    return (
+      <div className="fade-in" style={{padding:"40px",textAlign:"center"}}>
+        <div style={{fontSize:40,marginBottom:12}}>🗑</div>
+        <div style={{fontFamily:"Cinzel",fontSize:14,color:"var(--text-dim)"}}>ข้อมูลทั้งหมดถูกลบถาวรแล้ว</div>
+        <div style={{fontSize:10,color:"var(--text-muted)",marginTop:6}}>ไม่สามารถกู้คืนได้อีก</div>
+      </div>
+    );
+  }
+
+  const today = new Date().toLocaleDateString("th-TH",{year:"numeric",month:"long",day:"numeric"});
+
+  return (
+    <div className="portal-unlocked fade-in">
+      <div className="alert alert-danger" style={{marginBottom:16}}>🔓 ระบบปลดล็อกพอร์ทัลแล้ว — Dead Man's Switch ทำงานเรียบร้อย</div>
+      <div className="will-document">
+        <div className="will-header">
+          <div className="will-seal">⚖️</div>
+          <div className="will-title">พินัยกรรมดิจิทัล</div>
+          <div className="will-subtitle">Digital Last Will &amp; Testament</div>
+        </div>
+        <div>
+          <div className="will-section">
+            <div className="will-section-title">ข้อมูลเจ้าของบัญชี</div>
+            <div className="will-item"><span className="will-item-label">วันที่มีผลบังคับ</span><span className="will-item-value">{today}</span></div>
+            <div className="will-item"><span className="will-item-label">จำนวนบัญชี</span><span className="will-item-value">{vaultEntries.length} บัญชี</span></div>
+            <div className="will-item"><span className="will-item-label">ผู้รับมรดก</span><span className="will-item-value">{beneficiaries.length} คน</span></div>
+          </div>
+          <div className="will-section">
+            <div className="will-section-title">การมอบสิทธิ์</div>
+            {assignments.length===0
+              ? <div style={{fontSize:10,color:"var(--text-muted)"}}>ไม่มีการกำหนดสิทธิ์ไว้</div>
+              : assignments.map((a,i)=>{
+                  const ve=vaultEntries.find(e=>String(e.id)===String(a.account));
+                  const be=beneficiaries.find(b=>String(b.id)===String(a.beneficiary));
+                  if(!ve||!be) return null;
+                  const p=getPlatform(ve.platform);
+                  return <div className="will-item" key={i}><span className="will-item-label">{p.icon} {p.label}</span><span className="will-item-value">{be.name} ({a.right==="access"?"เข้าถึง":"ลบถาวร"})</span></div>;
+                })
+            }
+          </div>
+        </div>
+      </div>
+      <div className="action-buttons">
+        <div className="action-btn action-btn-accept" onClick={()=>setAccepted(true)}>
+          ✅ ยอมรับสิทธิ์<br/><span style={{fontSize:8,opacity:0.7}}>Accept &amp; Download Credentials</span>
+        </div>
+        <div className="action-btn action-btn-delete" onClick={()=>{if(window.confirm("ยืนยันการลบข้อมูลทั้งหมดอย่างถาวร?"))setDeleted(true)}}>
+          🗑 ลบข้อมูลถาวร<br/><span style={{fontSize:8,opacity:0.7}}>Permanently Erase All Data</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── APP ───────────────────────────────────────────────────────────────────────
+function App(){
+  const [activePage,setActivePage] = useState("vault");
+  const [switchTriggered,setSwitchTriggered] = useState(false);
+  const [vaultEntries,setVaultEntries] = useState([
+    {id:1,platform:"facebook",username:"somchai.j@gmail.com",password:"P@ssw0rd123!",note:"บัญชีหลัก ใช้งานทุกวัน"},
+    {id:2,platform:"bank_kasikorn",username:"1234567890",password:"KBank2025#",note:"บัญชีออมทรัพย์หลัก"},
+  ]);
+  const [beneficiaries,setBeneficiaries] = useState([
+    {id:"demo1",name:"นายเอ (ลูกชาย)",email:"son.a@email.com",phone:"081-111-2222"},
+    {id:"demo2",name:"นางสาวบี (ลูกสาว)",email:"daughter.b@email.com",phone:"082-333-4444"},
+  ]);
+  const [assignments,setAssignments] = useState([
+    {id:"da1",account:1,beneficiary:"demo1",right:"access"},
+    {id:"da2",account:2,beneficiary:"demo2",right:"delete"},
+  ]);
+
+  const handleSwitchTriggered = () => {
+    setSwitchTriggered(true);
+    setTimeout(()=>setActivePage("portal"),3500);
+  };
+
+  const navItems = [
+    {id:"vault",icon:"🔐",label:"Master Vault"},
+    {id:"legacy",icon:"📜",label:"Legacy"},
+    {id:"switch",icon:"⏱",label:"Switch"},
+    {id:"portal",icon:"🔓",label:"Portal"},
+  ];
+
+  const pageHeaders = {
+    vault:{icon:"🔐",title:"Master Vault Simulator",desc:"จัดเก็บรหัสผ่านและบัญชีออนไลน์ด้วยการเข้ารหัสระดับสูง"},
+    legacy:{icon:"📜",title:"Legacy Assignment Simulator",desc:"กำหนดผู้รับมรดกดิจิทัลและสิทธิ์การเข้าถึงบัญชีต่างๆ"},
+    switch:{icon:"⏱",title:"Dead Man's Switch Simulator",desc:"ระบบตรวจจับสัญญาณชีพ — ทำงานอัตโนมัติเมื่อเจ้าของไม่ตอบสนอง"},
+    portal:{icon:"🔓",title:"Beneficiary Portal Simulator",desc:"พอร์ทัลสำหรับผู้รับมรดก — ปลดล็อกเมื่อ Dead Man's Switch ทำงาน"},
+  };
+  const h = pageHeaders[activePage];
+
+  return (
+    <div className="app-shell">
+      {/* DESKTOP SIDEBAR */}
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <div className="logo-title">Digital Legacy</div>
+          <div className="logo-sub">Vault Management System v2.0</div>
+        </div>
+        <nav className="nav-section">
+          <div className="nav-label">โมดูลหลัก</div>
+          {[
+            {id:"vault",icon:"🔐",label:"Master Vault",desc:"จัดการรหัสผ่าน"},
+            {id:"legacy",icon:"📜",label:"Legacy Assignment",desc:"พินัยกรรม"},
+            {id:"switch",icon:"⏱",label:"Dead Man's Switch",desc:"ตรวจจับสัญญาณชีพ"},
+            {id:"portal",icon:"🔓",label:"Beneficiary Portal",desc:"พอร์ทัลผู้รับมรดก"},
+          ].map(n=>(
+            <div key={n.id} className={`nav-item ${activePage===n.id?"active":""}`} onClick={()=>setActivePage(n.id)}>
+              <span className="nav-icon">{n.icon}</span>
+              <div>
+                <div style={{fontWeight:500}}>{n.label}</div>
+                <div style={{fontSize:8,color:"var(--text-muted)",marginTop:1}}>{n.desc}</div>
+              </div>
+              {n.id==="portal"&&switchTriggered&&<span className="nav-badge active-badge">!</span>}
+              {n.id==="switch"&&!switchTriggered&&<span className="nav-badge" style={{background:"var(--gold-dim)",color:"var(--gold)"}}>ON</span>}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <span className="status-dot"/>System Online<br/>
+          <span style={{marginLeft:12}}>Vault: {vaultEntries.length} entries</span><br/>
+          <span style={{marginLeft:12}}>Heirs: {beneficiaries.length} registered</span>
+        </div>
+      </aside>
+
+      {/* MAIN */}
+      <main className="main-content">
+        <div className="page-header">
+          <div className="page-header-inner">
+            <div className="page-icon">{h.icon}</div>
+            <div>
+              <div className="page-title">{h.title}</div>
+              <div className="page-desc">{h.desc}</div>
+            </div>
+          </div>
+        </div>
+        <div className="page-body">
+          {activePage==="vault" && <VaultModule vaultEntries={vaultEntries} setVaultEntries={setVaultEntries}/>}
+          {activePage==="legacy" && <LegacyModule vaultEntries={vaultEntries} beneficiaries={beneficiaries} setBeneficiaries={setBeneficiaries} assignments={assignments} setAssignments={setAssignments}/>}
+          {activePage==="switch" && <SwitchModule onTriggered={handleSwitchTriggered}/>}
+          {activePage==="portal" && <BeneficiaryModule unlocked={switchTriggered} vaultEntries={vaultEntries} assignments={assignments} beneficiaries={beneficiaries}/>}
+        </div>
+      </main>
+
+      {/* MOBILE BOTTOM NAV */}
+      <nav className="mobile-nav">
+        <div className="mobile-nav-inner">
+          {navItems.map(n=>(
+            <div key={n.id} className={`mob-nav-item ${activePage===n.id?"active":""}`} onClick={()=>setActivePage(n.id)}>
+              {n.id==="portal"&&switchTriggered && <span className="mob-badge active-badge">!</span>}
+              {n.id==="switch"&&!switchTriggered && <span className="mob-badge" style={{background:"var(--gold-dim)",color:"var(--gold)"}}>ON</span>}
+              <span className="mob-nav-icon">{n.icon}</span>
+              <span className="mob-nav-label">{n.label}</span>
+            </div>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
